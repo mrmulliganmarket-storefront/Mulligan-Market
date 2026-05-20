@@ -1138,7 +1138,10 @@
                                 <input type="text" id="firebase-measurement-id" placeholder="G-XXXXXXXXXX" class="w-full bg-stone-100 border border-stone-400 p-4 mt-1 rounded-xl text-stone-900 outline-none focus:bg-white focus:border-red-600 font-mono text-sm placeholder-stone-500">
                             </div>
                         </div>
-                        <button onclick="window.saveFirebaseConfig()" class="mt-4 bg-[#0f9d58] text-white px-8 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-[#0b8043] transition-colors shadow-md">Save Firebase Config</button>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button onclick="window.saveFirebaseConfig()" class="flex-1 mt-4 bg-[#0f9d58] text-white px-8 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-[#0b8043] transition-colors shadow-md">Save Firebase Config</button>
+                            <button onclick="window.clearFirebaseConfig()" class="flex-1 mt-4 bg-stone-800 text-white px-8 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-stone-900 transition-colors shadow-md">Clear Firebase Config</button>
+                        </div>
                         <p id="firebase-status-message" class="text-[10px] text-stone-500 uppercase tracking-widest mt-3">Current Firebase status will appear here after refresh.</p>
                     </div>
                     <div class="pt-6 border-t border-stone-400">
@@ -1204,8 +1207,9 @@
         if (storedFirebaseConfig) {
             try {
                 const parsed = JSON.parse(storedFirebaseConfig);
-                activeConfig = { ...activeConfig, ...parsed };
-                if (parsed.projectId) activeAppId = parsed.projectId;
+                const cleaned = Object.fromEntries(Object.entries(parsed).filter(([_, value]) => value !== null && value !== undefined && value !== ""));
+                activeConfig = { ...activeConfig, ...cleaned };
+                if (cleaned.projectId) activeAppId = cleaned.projectId;
             } catch (e) {
                 console.warn('Invalid stored Firebase config:', e);
             }
@@ -1233,6 +1237,13 @@
         let app, auth, db, appIdGlobal;
 
         const initializeFirebase = async () => {
+            const requiredKeys = ['apiKey', 'authDomain', 'projectId', 'appId'];
+            const missingKeys = requiredKeys.filter(key => !activeConfig[key]);
+            if (missingKeys.length) {
+                window.setFirebaseStatus(false, `Missing Firebase config: ${missingKeys.join(', ')}`, 'Firebase offline');
+                throw new Error(`Missing Firebase config: ${missingKeys.join(', ')}`);
+            }
+
             app = initializeApp(activeConfig);
             auth = getAuth(app);
             db = getFirestore(app);
@@ -1815,6 +1826,27 @@
             };
             localStorage.setItem('mulligan_firebase_config', JSON.stringify(config));
             window.showToast('Firebase config saved. Refresh the page to connect.', 'success');
+        };
+
+        window.clearFirebaseConfig = async () => {
+            const confirmed = await window.customConfirm('Clear Firebase Config?', 'This will remove saved Firebase settings from your browser. Continue?');
+            if (!confirmed) return;
+            localStorage.removeItem('mulligan_firebase_config');
+            const fields = [
+                'firebase-api-key',
+                'firebase-auth-domain',
+                'firebase-database-url',
+                'firebase-project-id',
+                'firebase-storage-bucket',
+                'firebase-messaging-sender-id',
+                'firebase-app-id',
+                'firebase-measurement-id'
+            ];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            window.showToast('Saved Firebase config cleared. Refresh to restore default connection.', 'success');
         };
 
         window.toggleWishlist = (id) => {
