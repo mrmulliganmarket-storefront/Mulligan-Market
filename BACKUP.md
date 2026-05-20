@@ -4,10 +4,13 @@
 
 | File | Role |
 |------|------|
-| `index.html` | Live / experimental storefront (deployed via Cloudflare) |
+| `index.html` | Live storefront (deployed via Cloudflare) — keep in sync with stable when promoting |
 | `index2.html` | **Stable backup** — only update when a version is tested and trusted |
 
-Current stable tag: **`stable-v7.5.0`** → `index2.html` (v7.5.0)
+Current stable tag: **`stable-v7.5.5`** → `index2.html` (v7.5.5)
+
+Merged from `index2.html` (v7.5.0 feature set) + aligned `index.html` (May 2026).  
+Previous tag: `stable-v7.5.0`
 
 ## Before risky changes on `index.html`
 
@@ -23,16 +26,22 @@ git push origin main --tags
 
 ## Restore live site from stable backup
 
-```bash
-cp index2.html index.html
+```powershell
+Copy-Item index2.html index.html -Force
 ```
 
 Then deploy as usual (Wrangler / Cloudflare).
 
 ## Restore `index2.html` from a git tag
 
-```bash
-git show stable-v7.5.0:index2.html > index2.html
+```powershell
+git show stable-v7.5.5:index2.html | Out-File -FilePath index2.html -Encoding utf8
+```
+
+Or:
+
+```powershell
+git checkout stable-v7.5.5 -- index2.html
 ```
 
 ## List stable tags
